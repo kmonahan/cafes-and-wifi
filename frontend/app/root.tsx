@@ -34,7 +34,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <header className="py-4 border-b-1 mb-8">
-          <div className="font-medium text-4xl max-w-6xl mx-auto px-8">Cafes and WiFi</div>
+          <div className="font-handwritten text-4xl max-w-6xl mx-auto px-8">Cafes and WiFi</div>
         </header>
         <main>
         {children}
