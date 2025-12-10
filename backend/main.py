@@ -1,6 +1,4 @@
-import random
-
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import Integer, String, Boolean
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -36,19 +34,24 @@ class Cafe(db.Model):
 with app.app_context():
     db.create_all()
 
-@app.route("/random")
-def random_cafe():
-    cafes = db.session.execute(db.select(Cafe)).scalars().all()
-    selected_cafe = random.choice(cafes)
-    return jsonify(
-        selected_cafe.to_dict()
-    )
-
 @app.route("/all")
 def all_cafes():
     cafes = db.session.execute(db.select(Cafe)).scalars().all()
     cafes_as_dict = [cafe.to_dict() for cafe in cafes]
     return jsonify(cafes_as_dict)
+
+@app.route("/add", methods=['POST'])
+def add_cafe():
+    data = request.form
+    new_cafe = Cafe(name=data['name'], map_url=data['map_url'], img_url=data['img_url'], location=data['location'],
+                    seats=data['seats'], has_toilet=bool(data['has_toilet']), has_wifi=bool(data['has_wifi']),
+                    has_sockets=bool(data['has_sockets']), can_take_calls=bool(data['can_take_calls']),
+                    coffee_price=data['coffee_price'])
+    db.session.add(new_cafe)
+    db.session.commit()
+    return jsonify(response={
+        "success": "Successfully added the new cafe."
+    })
 
 if __name__ == '__main__':
     app.run(debug=True)
