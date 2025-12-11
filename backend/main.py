@@ -42,16 +42,22 @@ def all_cafes():
 
 @app.route("/add", methods=['POST'])
 def add_cafe():
-    data = request.form
-    new_cafe = Cafe(name=data['name'], map_url=data['map_url'], img_url=data['img_url'], location=data['location'],
-                    seats=data['seats'], has_toilet=bool(data['has_toilet']), has_wifi=bool(data['has_wifi']),
-                    has_sockets=bool(data['has_sockets']), can_take_calls=bool(data['can_take_calls']),
-                    coffee_price=data['coffee_price'])
-    db.session.add(new_cafe)
-    db.session.commit()
-    return jsonify(response={
-        "success": "Successfully added the new cafe."
-    })
+    data = request.get_json()
+    try:
+        new_cafe = Cafe(name=data['name'], map_url=data['map_url'], img_url=data['img_url'], location=data['location'],
+                        seats=data['seats'], has_toilet=bool(data['has_toilet']), has_wifi=bool(data['has_wifi']),
+                        has_sockets=bool(data['has_sockets']), can_take_calls=bool(data['can_take_calls']),
+                        coffee_price=data['coffee_price'])
+        db.session.add(new_cafe)
+        db.session.commit()
+        return jsonify(response={
+            "success": "Successfully added the new cafe."
+        })
+    except KeyError as e:
+        return jsonify(error={
+            "error": "Missing required value",
+            "field": str(e)
+        }), 400
 
 if __name__ == '__main__':
     app.run(debug=True)
