@@ -21,11 +21,24 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  const formData = await request.formData()
+  const formData = await request.formData();
   const response = await fetch(`${process.env.FLASK_ADDR}/add`, {
     method: 'post',
-    body: formData,
-  })
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      name: formData.get('name'),
+      map_url: formData.get('map_url'),
+      img_url: formData.get('img_url'),
+      seats: formData.get('seats'),
+      coffee_price: formData.get('coffee_price'),
+      has_toilet: formData.get('has_toilet') ?? false,
+      has_wifi: formData.get('has_wifi') ?? false,
+      has_sockets: formData.get('has_sockets') ?? false,
+      can_take_calls: formData.get('can_take_calls') ?? false,
+    }),
+  });
   return await response.json()
 }
 
