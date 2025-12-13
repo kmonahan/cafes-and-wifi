@@ -47,7 +47,7 @@ export default function AddCafe() {
     <article className="max-w-6xl mx-auto px-8">
       <h1 className="font-bold text-6xl mb-8">Add a Cafe</h1>
       <Form method="post">
-        <FieldGroup>
+        <FieldGroup className="mb-8">
           <Field>
             <FieldLabel htmlFor="cafe-name">Cafe Name</FieldLabel>
             <Input id="cafe-name" name="name" type="text" required />
