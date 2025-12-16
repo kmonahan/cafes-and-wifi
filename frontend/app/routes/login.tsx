@@ -54,6 +54,7 @@ export async function action({ request }: Route.ActionArgs) {
     const data = await response.json();
     if (data.access_token) {
       session.set('access_token', data.access_token)
+      session.set('isAdmin', data.admin)
       return redirect('/', {
         headers: {
           'Set-Cookie': await commitSession(session),

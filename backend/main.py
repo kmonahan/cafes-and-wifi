@@ -139,11 +139,13 @@ def login():
     access_token = create_access_token(identity=user)
     return jsonify({
         "message": "You have successfully logged in",
-        "access_token": access_token
+        "access_token": access_token,
+        "admin": user.id == 1
     })
 
 
 @app.route("/delete/<int:cafe_id>", methods=['DELETE'])
+@admin_only
 @jwt_required()
 def delete_cafe(cafe_id: int):
     cafe = db.get_or_404(Cafe, cafe_id)
@@ -152,17 +154,6 @@ def delete_cafe(cafe_id: int):
     return jsonify(response={
         "success": "Successfully deleted cafe"
     })
-
-
-@app.route("/who_am_i", methods=["GET"])
-@admin_only
-@jwt_required()
-def protected():
-    # We can now access our sqlalchemy User object via `current_user`.
-    return jsonify(
-        id=current_user.id,
-        full_name=current_user.email
-    )
 
 
 if __name__ == '__main__':

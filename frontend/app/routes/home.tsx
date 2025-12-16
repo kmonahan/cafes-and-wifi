@@ -5,6 +5,7 @@ import Filters from '~/components/Filters/Filters'
 import { useState } from 'react'
 import {commitSession, getSession} from "~/sessions.server";
 import {data, redirect} from "react-router";
+import PageLayout from "~/components/PageLayout/PageLayout";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -20,7 +21,8 @@ export async function loader({request}: Route.LoaderArgs) {
   return data(
     {
       cafes,
-      isAdmin: session.has('access_token'),
+      isLoggedIn: session.has('access_token'),
+      isAdmin: session.get('isAdmin'),
       error: session.get('error')
     },
     {
@@ -70,7 +72,7 @@ interface CafeFilters {
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { cafes, isAdmin, error } = loaderData
+  const { cafes, isAdmin, isLoggedIn, error } = loaderData
   const [filters, setFilters] = useState<CafeFilters>({
     has_toilet: false,
     has_sockets: false,
@@ -87,16 +89,18 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   )
 
   return (
-    <article className="max-w-6xl mx-auto px-8">
-      <h1 className="font-bold text-6xl mb-8">Find a Cafe</h1>
-      <p>{error}</p>
-      <Filters filters={filters} setFilters={setFilters} />
-      <ItemGroup className="grid grid-cols-2 gap-4">
-        {displayedCafes.map((cafe) => (
-          <CafeCard key={cafe.id} is_admin={isAdmin} {...cafe} />
-        ))}
-      </ItemGroup>
-    </article>
+    <PageLayout isLoggedIn={isLoggedIn}>
+      <article className="max-w-6xl mx-auto px-8">
+        <h1 className="font-bold text-6xl mb-8">Find a Cafe</h1>
+        <p>{error}</p>
+        <Filters filters={filters} setFilters={setFilters} />
+        <ItemGroup className="grid grid-cols-2 gap-4">
+          {displayedCafes.map((cafe) => (
+            <CafeCard key={cafe.id} is_admin={isAdmin} {...cafe} />
+          ))}
+        </ItemGroup>
+      </article>
+    </PageLayout>
   )
 }
 
