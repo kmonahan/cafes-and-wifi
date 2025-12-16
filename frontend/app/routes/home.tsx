@@ -3,6 +3,8 @@ import CafeCard from '~/components/CafeCard/CafeCard'
 import { ItemGroup } from '~/components/ui/item'
 import Filters from '~/components/Filters/Filters'
 import { useState } from 'react'
+import {commitSession, getSession} from "~/sessions.server";
+import {data, redirect} from "react-router";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -11,12 +13,53 @@ export function meta({}: Route.MetaArgs) {
   ]
 }
 
-export async function loader() {
-  const response = await fetch(`${process.env.FLASK_ADDR}/all`)
-  const cafes = await response.json()
-  return {
-    cafes,
+export async function loader({request}: Route.LoaderArgs) {
+  const response = await fetch(`${process.env.FLASK_ADDR}/all`);
+  const session = await getSession(request.headers.get('Cookie'));
+  const cafes = await response.json();
+  return data(
+    {
+      cafes,
+      isAdmin: session.has('access_token'),
+      error: session.get('error')
+    },
+    {
+      headers: {
+        'Set-Cookie': await commitSession(session),
+      },
+    }
+  );
+}
+
+export async function action({request}: Route.ActionArgs) {
+  const session = await getSession(request.headers.get('Cookie'));
+  if (!session.has('access_token')) {
+    session.flash('error', 'Sorry but no.');
+    return redirect('/', {
+      headers: {
+        'Set-Cookie': await commitSession(session),
+      },
+    });
   }
+  const form = await request.formData()
+  const cafe_id = form.get('id');
+  const response = await fetch(`${process.env.FLASK_ADDR}/delete/${cafe_id}`, {
+    method: 'delete',
+    headers: {
+      'Authorization': `Bearer ${session.get('access_token')}`
+    }
+  });
+  if (!response.ok) {
+    console.log(response);
+    const details = await response.json();
+    session.flash('error', details?.message);
+    return redirect('/', {
+      headers: {
+        'Set-Cookie': await commitSession(session),
+      },
+    });
+  }
+  return {ok: response.ok}
 }
 
 interface CafeFilters {
@@ -27,7 +70,7 @@ interface CafeFilters {
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { cafes } = loaderData
+  const { cafes, isAdmin, error } = loaderData
   const [filters, setFilters] = useState<CafeFilters>({
     has_toilet: false,
     has_sockets: false,
@@ -46,10 +89,11 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <article className="max-w-6xl mx-auto px-8">
       <h1 className="font-bold text-6xl mb-8">Find a Cafe</h1>
+      <p>{error}</p>
       <Filters filters={filters} setFilters={setFilters} />
       <ItemGroup className="grid grid-cols-2 gap-4">
         {displayedCafes.map((cafe) => (
-          <CafeCard key={cafe.id} {...cafe} />
+          <CafeCard key={cafe.id} is_admin={isAdmin} {...cafe} />
         ))}
       </ItemGroup>
     </article>

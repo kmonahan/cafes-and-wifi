@@ -1,7 +1,7 @@
 import { createCookieSessionStorage } from "react-router";
 
 type SessionData = {
-  userId: string;
+  access_token: string;
 };
 
 type SessionFlashData = {
@@ -19,7 +19,6 @@ const { getSession, commitSession, destroySession } =
         //
         // expires: new Date(Date.now() + 60_000),
         httpOnly: true,
-        maxAge: 60,
         path: "/",
         sameSite: "lax",
         secrets: ["s3cret1"],

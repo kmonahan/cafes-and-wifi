@@ -16,7 +16,7 @@ export function meta({}: Route.MetaArgs) {
 
 export async function loader({ request }: Route.LoaderArgs) {
   const session = await getSession(request.headers.get('Cookie'))
-  if (session.has('userId')) {
+  if (session.has('access_token')) {
     return redirect('/')
   }
   return data(
@@ -51,9 +51,9 @@ export async function action({ request }: Route.ActionArgs) {
     }),
   })
   if (response.ok) {
-    const data = await response.json()
-    if (data.response.userId) {
-      session.set('userId', data.response.userId)
+    const data = await response.json();
+    if (data.access_token) {
+      session.set('access_token', data.access_token)
       return redirect('/', {
         headers: {
           'Set-Cookie': await commitSession(session),
@@ -61,12 +61,12 @@ export async function action({ request }: Route.ActionArgs) {
       })
     }
   }
-  session.flash('error', 'Invalid username/password')
+  session.flash('error', 'Invalid username/password');
   return redirect('/login', {
     headers: {
       'Set-Cookie': await commitSession(session),
     },
-  })
+  });
 }
 
 export default function Login({ loaderData }: Route.ComponentProps) {

@@ -3,7 +3,7 @@ from functools import wraps
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request
-from flask_login import UserMixin, LoginManager, login_user, current_user
+from flask_jwt_extended import JWTManager, create_access_token, jwt_required, current_user
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import Integer, String, Boolean
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -22,14 +22,15 @@ class Base(DeclarativeBase):
 # Connect to Database
 app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('SQLALCHEMY_DATABASE_URI')
 app.config['SECRET_KEY'] = os.environ.get('FLASK_KEY')
+app.config['JWT_SECRET_KEY'] = os.environ.get('JWT_SECRET_KEY')
+app.config['JWT_VERIFY_SUB'] = False
+
 db = SQLAlchemy(model_class=Base)
+jwt = JWTManager(app)
 db.init_app(app)
 
-login_manager = LoginManager()
-login_manager.init_app(app)
 
-
-class User(db.Model, UserMixin):
+class User(db.Model):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     email: Mapped[str] = mapped_column(String(250), unique=True, nullable=False)
     password: Mapped[str] = mapped_column(String(250), nullable=False)
@@ -55,11 +56,23 @@ class Cafe(db.Model):
 with app.app_context():
     db.create_all()
 
+
+@jwt.user_identity_loader
+def user_identity_lookup(user):
+    return user.id
+
+
+@jwt.user_lookup_loader
+def user_lookup_callback(_jwt_header, jwt_data):
+    identity = jwt_data["sub"]
+    return User.query.filter_by(id=identity).one_or_none()
+
+
 def admin_only(function):
     @wraps(function)
     def admin_only_wrapper(*args, **kwargs):
         if current_user is None or current_user.id != 1:
-            return login_manager.unauthorized()
+            return jsonify("You cannot access that route"), 403
         else:
             return function(*args, **kwargs)
 
@@ -101,37 +114,37 @@ def register():
         new_user = User(email=data['email'], password=generate_password_hash(data['password']))
         db.session.add(new_user)
         db.session.commit()
-        login_user(new_user)
         return jsonify(response={
             "success": "Successfully created a user account."
         })
     else:
-        return jsonify(error={
+        return jsonify({
             "error": "You already have an account. Please log in instead."
         }), 400
+
 
 @app.route('/login', methods=['POST'])
 def login():
     data = request.get_json()
-    user = db.session.execute(db.select(User).filter_by(email=data['email'])).scalar_one_or_none()
+    user = User.query.filter_by(email=data['email']).one_or_none()
     if user is None:
-        return jsonify(error={
+        return jsonify({
             "error": "No user account found for that email address."
-        }), 400
+        }), 401
     password_match = check_password_hash(user.password, data['password'])
     if not password_match:
-        return jsonify(error={
+        return jsonify({
             "error": "Incorrect password. Please try again."
-        }), 400
-    login_user(user)
-    return jsonify(response={
+        }), 401
+    access_token = create_access_token(identity=user)
+    return jsonify({
         "message": "You have successfully logged in",
-        "userId": user.id
+        "access_token": access_token
     })
 
 
 @app.route("/delete/<int:cafe_id>", methods=['DELETE'])
-@admin_only
+@jwt_required()
 def delete_cafe(cafe_id: int):
     cafe = db.get_or_404(Cafe, cafe_id)
     db.session.delete(cafe)
@@ -140,10 +153,16 @@ def delete_cafe(cafe_id: int):
         "success": "Successfully deleted cafe"
     })
 
-@login_manager.user_loader
-def load_user(user_id):
-    user = db.session.execute(db.select(User).filter_by(id=user_id)).scalar_one_or_none()
-    return user
+
+@app.route("/who_am_i", methods=["GET"])
+@admin_only
+@jwt_required()
+def protected():
+    # We can now access our sqlalchemy User object via `current_user`.
+    return jsonify(
+        id=current_user.id,
+        full_name=current_user.email
+    )
 
 
 if __name__ == '__main__':
