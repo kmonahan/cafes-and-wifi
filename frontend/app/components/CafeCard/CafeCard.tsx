@@ -11,9 +11,14 @@ import { ToiletIcon } from '~/components/ui/icons/lucide-toilet'
 import { PlugIcon } from '~/components/ui/icons/lucide-plug'
 import { WifiIcon } from '~/components/ui/icons/lucide-wifi'
 import { PhoneCallIcon } from '~/components/ui/icons/lucide-phone-call'
-import {Form, useFetcher} from 'react-router'
+import { Link, useFetcher } from 'react-router'
 import { Button } from '~/components/ui/button'
-import { TrashIcon } from 'lucide-react'
+import { PencilIcon, TrashIcon } from 'lucide-react'
+import type {Cafe} from "~/types";
+
+interface CafeCardProps extends Cafe {
+  isAdmin?: boolean;
+}
 
 function CafeCard({
   id,
@@ -28,8 +33,8 @@ function CafeCard({
   can_take_calls,
   map_url,
   is_admin = false,
-}) {
-  const fetcher = useFetcher();
+}: CafeCardProps) {
+  const fetcher = useFetcher()
   return (
     <div>
       <Item variant="outline" asChild={true}>
@@ -60,17 +65,29 @@ function CafeCard({
         </a>
       </Item>
       {is_admin ? (
-        <fetcher.Form method="post">
-          <input type="hidden" value={id} name="id" />
+        <div className="flex gap-2">
           <Button
-            type="submit"
-            aria-label="Delete cafe"
+            asChild={true}
+            aria-label="Edit cafe"
             variant="secondary"
             size="icon"
           >
-            <TrashIcon />
+            <Link to={`/edit/${id}`}>
+              <PencilIcon />
+            </Link>
           </Button>
-        </fetcher.Form>
+          <fetcher.Form method="post">
+            <input type="hidden" value={id} name="id" />
+            <Button
+              type="submit"
+              aria-label="Delete cafe"
+              variant="secondary"
+              size="icon"
+            >
+              <TrashIcon />
+            </Button>
+          </fetcher.Form>
+        </div>
       ) : null}
     </div>
   )

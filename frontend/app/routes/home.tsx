@@ -52,7 +52,6 @@ export async function action({request}: Route.ActionArgs) {
     }
   });
   if (!response.ok) {
-    console.log(response);
     const details = await response.json();
     session.flash('error', details?.message);
     return redirect('/', {

@@ -86,6 +86,37 @@ def all_cafes():
     return jsonify(cafes_as_dict)
 
 
+@app.route("/cafe/<int:cafe_id>", methods=['GET'])
+def cafe_by_id(cafe_id: int):
+    cafe = Cafe.query.get_or_404(cafe_id)
+    return jsonify({"cafe": cafe.to_dict()})
+
+@jwt_required
+@app.route("/edit/<int:cafe_id>", methods=['PATCH'])
+def edit_cafe(cafe_id: int):
+    cafe = Cafe.query.get_or_404(cafe_id)
+    data = request.get_json()
+    try:
+        cafe.name = data['name']
+        cafe.map_url = data['map_url']
+        cafe.img_url = data['img_url']
+        cafe.location = data['location']
+        cafe.seats = data['seats']
+        cafe.has_toilet = bool(data['has_toilet'])
+        cafe.has_wifi =  bool(data['has_wifi'])
+        cafe.has_sockets =  bool(data['has_sockets'])
+        cafe.can_take_calls =  bool(data['can_take_calls'])
+        cafe.coffee_price = data['coffee_price']
+        db.session.commit()
+        return jsonify({
+            "success": "Successfully updated the cafe."
+        })
+    except KeyError as e:
+        return jsonify({
+            "message": f"Missing required value: {str(e)}",
+        }), 400
+
+@jwt_required
 @app.route("/add", methods=['POST'])
 def add_cafe():
     data = request.get_json()
