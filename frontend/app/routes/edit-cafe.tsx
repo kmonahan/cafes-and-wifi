@@ -64,8 +64,8 @@ export async function action({ request }: Route.ActionArgs) {
       can_take_calls: formData.get('can_take_calls') ?? false,
     }),
   });
+  const details = await response.json();
   if (!response.ok) {
-    const details = await response.json();
     session.flash('error', details?.message);
     return redirect('/', {
       headers: {
@@ -73,6 +73,7 @@ export async function action({ request }: Route.ActionArgs) {
       },
     });
   }
+  session.flash('success', details?.success);
   return redirect('/', {
     headers: {
       'Set-Cookie': await commitSession(session),

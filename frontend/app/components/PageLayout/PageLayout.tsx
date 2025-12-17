@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import Header from '~/components/Header/Header'
+import {Toaster} from "~/components/ui/sonner";
 
 interface PageLayoutProps {
   children: ReactNode
@@ -10,7 +11,9 @@ function PageLayout({ isLoggedIn, children }: PageLayoutProps) {
   return (
     <>
       <Header isLoggedIn={isLoggedIn} />
-      <main className="mb-16">{children}</main>
+      <main className="mb-16">
+        {children}
+      </main>
     </>
   )
 }

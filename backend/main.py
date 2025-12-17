@@ -127,13 +127,12 @@ def add_cafe():
                         coffee_price=data['coffee_price'])
         db.session.add(new_cafe)
         db.session.commit()
-        return jsonify(response={
+        return jsonify({
             "success": "Successfully added the new cafe."
         })
     except KeyError as e:
-        return jsonify(error={
-            "error": "Missing required value",
-            "field": str(e)
+        return jsonify({
+            "error": f"Missing required value: {str(e)}"
         }), 400
 
 

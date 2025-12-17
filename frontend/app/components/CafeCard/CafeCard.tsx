@@ -17,7 +17,7 @@ import { PencilIcon, TrashIcon } from 'lucide-react'
 import type {Cafe} from "~/types";
 
 interface CafeCardProps extends Cafe {
-  isAdmin?: boolean;
+  is_admin?: boolean;
 }
 
 function CafeCard({

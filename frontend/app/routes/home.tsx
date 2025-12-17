@@ -6,6 +6,10 @@ import { useState } from 'react'
 import {commitSession, getSession} from "~/sessions.server";
 import {data, redirect} from "react-router";
 import PageLayout from "~/components/PageLayout/PageLayout";
+import {Alert, AlertDescription, AlertTitle} from "~/components/ui/alert";
+import {AlertCircleIcon} from "lucide-react";
+import {toast} from "sonner";
+import SuccessToast from "~/components/SuccessToast/SuccessToast";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -23,7 +27,8 @@ export async function loader({request}: Route.LoaderArgs) {
       cafes,
       isLoggedIn: session.has('access_token'),
       isAdmin: session.get('isAdmin'),
-      error: session.get('error')
+      error: session.get('error'),
+      success: session.get('success')
     },
     {
       headers: {
@@ -71,7 +76,7 @@ interface CafeFilters {
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { cafes, isAdmin, isLoggedIn, error } = loaderData
+  const { cafes, isAdmin, isLoggedIn, error, success } = loaderData
   const [filters, setFilters] = useState<CafeFilters>({
     has_toilet: false,
     has_sockets: false,
@@ -91,7 +96,14 @@ export default function Home({ loaderData }: Route.ComponentProps) {
     <PageLayout isLoggedIn={isLoggedIn}>
       <article className="max-w-6xl mx-auto px-8">
         <h1 className="font-bold text-6xl mb-8">Find a Cafe</h1>
-        <p>{error}</p>
+        {error ? (
+          <Alert variant="destructive">
+            <AlertCircleIcon />
+            <AlertTitle>Error</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        ) : null}
+        <SuccessToast success={success} />
         <Filters filters={filters} setFilters={setFilters} />
         <ItemGroup className="grid grid-cols-2 gap-4">
           {displayedCafes.map((cafe) => (
